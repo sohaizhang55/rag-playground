@@ -10,9 +10,14 @@
   每 CHUNK_SIZE 个字切一段，相邻两段重叠 OVERLAP 个字，
   这样一句话即使被切断，也能在下一段里保留完整的上下文。
 
+手册有中文、英文、马来文三个版本（data/docs/zh、en、ms），每种语言分开切块，
+块的大小按语言设置（见 config.py）。另外再生成一份 "all"：把三种语言的块合在一起，
+用来对比“全部一起检索”的效果。
+
 用法：
-  python step1_chunk.py                    # 默认参数
-  python step1_chunk.py --size 100 --overlap 20
+  python step1_chunk.py                    # 全部：zh、en、ms，以及合并的 all
+  python step1_chunk.py --lang zh          # 只处理中文，并打印每一块的内容
+  python step1_chunk.py --lang zh --size 100 --overlap 20
 """
 
 import argparse
@@ -20,10 +25,9 @@ import json
 import sys
 from pathlib import Path
 
-sys.stdout.reconfigure(encoding="utf-8")  # 防止 Windows 终端打印中文时报错
+from config import INDEX_NAMES, LANGS, chunks_path
 
-DOCS_DIR = Path("data/docs")
-OUTPUT = Path("data/chunks.json")
+sys.stdout.reconfigure(encoding="utf-8")  # 防止 Windows 终端打印中文时报错
 
 
 def load_documents(docs_dir: Path) -> list[dict]:
@@ -50,26 +54,48 @@ def chunk_text(text: str, size: int, overlap: int) -> list[str]:
     return chunks
 
 
+def build_chunks(name: str, size: int | None = None, overlap: int | None = None) -> list[dict]:
+    """切出某个索引的全部块。size / overlap 不填就用 config.py 里这种语言的设置。"""
+    if name == "all":
+        # 合并索引：三种语言各按自己的设置切，来源前面加上语言，方便看出是哪个版本
+        chunks = [
+            {**c, "source": f"{c['lang']}/{c['source']}"}
+            for lang in LANGS
+            for c in build_chunks(lang)
+        ]
+    else:
+        cfg = LANGS[name]
+        size = size or cfg["chunk_size"]
+        overlap = cfg["overlap"] if overlap is None else overlap
+        chunks = [
+            {"source": doc["source"], "lang": name, "text": piece}
+            for doc in load_documents(cfg["docs"])
+            for piece in chunk_text(doc["text"], size, overlap)
+        ]
+    return [{"id": i, **c} for i, c in enumerate(chunks)]
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--size", type=int, default=200, help="每块的字数")
-    parser.add_argument("--overlap", type=int, default=40, help="相邻块重叠的字数")
+    parser.add_argument("--lang", choices=INDEX_NAMES, help="只处理一种语言（默认全部）")
+    parser.add_argument("--size", type=int, help="每块的字数（要配合 --lang，默认按语言设置）")
+    parser.add_argument("--overlap", type=int, help="相邻块重叠的字数（要配合 --lang，默认按语言设置）")
     args = parser.parse_args()
 
-    docs = load_documents(DOCS_DIR)
-    print(f"📄 读取到 {len(docs)} 篇文档\n")
+    if (args.size or args.overlap is not None) and args.lang in (None, "all"):
+        sys.exit("--size / --overlap 要配合 --lang zh / en / ms 使用")
 
-    all_chunks = []
-    for doc in docs:
-        pieces = chunk_text(doc["text"], args.size, args.overlap)
-        print(f"── {doc['source']}（{len(doc['text'])} 字 → {len(pieces)} 块）")
-        for i, piece in enumerate(pieces):
-            all_chunks.append({"id": len(all_chunks), "source": doc["source"], "text": piece})
-            preview = piece.replace("\n", " ⏎ ")
-            print(f"   [{i}] {preview}\n")
+    for name in [args.lang] if args.lang else INDEX_NAMES:
+        chunks = build_chunks(name, args.size, args.overlap)
+        output = chunks_path(name)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(chunks, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    OUTPUT.write_text(json.dumps(all_chunks, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"✅ 共 {len(all_chunks)} 块，已保存到 {OUTPUT}")
+        print(f"── {name}：{len(chunks)} 块 → {output}")
+        if args.lang:  # 只处理一种语言时，把每一块都打印出来看看
+            for c in chunks:
+                preview = c["text"].replace("\n", " ⏎ ")
+                print(f"   [{c['id']}] {c['source']}：{preview}\n")
 
 
 if __name__ == "__main__":
