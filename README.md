@@ -1,0 +1,34 @@
+# RAG Playground
+
+从零手写一个最小的 RAG，不用任何框架，目的是看清每一步。
+
+测试资料是一家虚构公司「星屿科技」的员工手册（`data/docs/`）。内容是编的，LLM 事先不可能知道，所以只要答对了，就说明检索起了作用。
+
+## 路线
+
+| 步骤 | 脚本 | 做什么 | 状态 |
+|---|---|---|---|
+| 1 | `step1_chunk.py` | 读取文档并切块 | ✅ |
+| 2 | `step2_embed.py` | 把每块转成向量并存起来（本地模型 `bge-small-zh-v1.5`） | ✅ |
+| 3 | `step3_search.py` | 把问题转成向量，找最相似的块 | ✅ |
+| 4 | `step4_ask.py` | 把检索结果交给 Claude 生成答案 | ⏳ |
+| 5 | `eval.py` | 用一组问题打分，比较不同参数的效果 | ⏳ |
+
+## 安装
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+pip install -r requirements.txt
+```
+
+## 运行
+
+```bash
+python step1_chunk.py
+python step1_chunk.py --size 100 --overlap 20
+python step2_embed.py        # 第一次会下载约 100MB 的模型
+python step3_search.py "年假有几天"
+python step3_search.py "年假有几天" --top-k 5 --no-prefix
+python step3_search.py        # 交互模式，连续提问
+```
