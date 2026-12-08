@@ -16,19 +16,20 @@
 
 ## 安装
 
-```bash
+```powershell
 python -m venv .venv
-.venv\Scripts\activate        # Windows
-pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 ## 运行
 
-```bash
-python step1_chunk.py
-python step1_chunk.py --size 100 --overlap 20
-python step2_embed.py        # 第一次会下载约 100MB 的模型
-python step3_search.py "年假有几天"
-python step3_search.py "年假有几天" --top-k 5 --no-prefix
-python step3_search.py        # 交互模式，连续提问
+不需要激活虚拟环境，直接用 `.venv` 里的 Python 执行：
+
+```powershell
+.venv\Scripts\python.exe step1_chunk.py
+.venv\Scripts\python.exe step1_chunk.py --size 100 --overlap 20
+.venv\Scripts\python.exe step2_embed.py        # 第一次会下载约 100MB 的模型
+.venv\Scripts\python.exe step3_search.py "年假有几天"
+.venv\Scripts\python.exe step3_search.py "年假有几天" --top-k 5 --no-prefix
+.venv\Scripts\python.exe step3_search.py        # 交互模式，连续提问
 ```
