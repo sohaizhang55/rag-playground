@@ -35,6 +35,7 @@ import numpy as np
 from sentence_transformers import SentenceTransformer
 
 sys.stdout.reconfigure(encoding="utf-8")  # 防止 Windows 终端打印中文时报错
+sys.stderr.reconfigure(encoding="utf-8")  # sys.exit() 的报错信息走 stderr，也要设
 
 CHUNKS = Path("data/chunks.json")
 INDEX_DIR = Path("data/index")

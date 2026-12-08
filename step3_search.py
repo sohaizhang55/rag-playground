@@ -33,6 +33,7 @@ from sentence_transformers import SentenceTransformer
 from step2_embed import INDEX_DIR, MODEL_NAME
 
 sys.stdout.reconfigure(encoding="utf-8")  # 防止 Windows 终端打印中文时报错
+sys.stderr.reconfigure(encoding="utf-8")  # sys.exit() 的报错信息走 stderr，也要设
 
 QUERY_PREFIX = "为这个句子生成表示以用于检索相关文章："
 
